@@ -361,6 +361,43 @@
       "hasImages": true,
       "hasAudio": true,
       "hasVocabularyCategories": true
+    },
+    {
+      "id": "org.lexiquest.cs-es.starter",
+      "version": "1.0.0",
+      "title": {
+        "cs": "Moje první španělština",
+        "es": "Mis primeros pasos en español"
+      },
+      "description": {
+        "cs": "Pozdrav, představ se a zkus první rozhovor. Nauč se také názvy jídel, zvířat a čísla od jedné do deseti.",
+        "es": "Saluda, preséntate y practica tu primera conversación. Aprende también alimentos, animales y los números del uno al diez."
+      },
+      "languagePair": {
+        "source": "cs",
+        "target": "es"
+      },
+      "packageFormatVersion": 1,
+      "zipPath": "libraries/cs-es/first-spanish/releases/1.0.0/library.zip",
+      "coverImage": "libraries/cs-es/first-spanish/releases/1.0.0/assets/cover.webp",
+      "sha256": "79b1f95e9ba4e37b4acecb5536ce7b0700dccdd67cc68ab206d9ed9837afca98",
+      "sizeBytes": 990713,
+      "tags": [
+        "beginner",
+        "children",
+        "starter",
+        "spanish",
+        "conversation"
+      ],
+      "author": "LexiQuest",
+      "license": "LicenseRef-LexiQuest-Assets",
+      "difficulty": "beginner",
+      "questCount": 6,
+      "senseCount": 50,
+      "challengeTypes": [],
+      "hasImages": true,
+      "hasAudio": true,
+      "hasVocabularyCategories": true
     }
   ]
 }
