@@ -72,18 +72,6 @@ export async function validateLibraryPackage(zipPath) {
   const packagePaths = new Set(files.keys());
   const unpackedSize = [...files.values()].reduce((total, entry) => total + entry.size, 0);
 
-  if (files.size > LIMITS.maxFileCount) {
-    errors.push(`Package contains too many files (${files.size}).`);
-  }
-
-  if (unpackedSize > LIMITS.maxUnpackedSizeBytes) {
-    errors.push(`Package exceeds max unpacked size (${unpackedSize} bytes).`);
-  }
-
-  for (const [entryPath, entry] of files) {
-    validateEntry(entryPath, entry, errors);
-  }
-
   const manifestPath = manifestNames.find((candidate) => packagePaths.has(candidate));
   const adventurePath = adventureNames.find((candidate) => packagePaths.has(candidate));
 
@@ -143,41 +131,56 @@ export async function validateLibraryPackage(zipPath) {
 }
 
 async function readZipEntries(zipPath) {
-  const zipFile = await openZip(zipPath, { lazyEntries: true, autoClose: true });
+  const zipFile = await openZip(zipPath, { lazyEntries: true, autoClose: true, validateEntrySizes: true });
+  if (zipFile.entryCount > LIMITS.maxFileCount) {
+    zipFile.close();
+    throw new Error('Package contains too many ZIP entries.');
+  }
   const entries = new Map();
+  const paths = new Set();
+  let unpackedSize = 0;
 
   return new Promise((resolve, reject) => {
-    zipFile.readEntry();
+    function fail(error) {
+      zipFile.close();
+      reject(error);
+    }
 
     zipFile.on('entry', (entry) => {
-      if (/\/$/.test(entry.fileName)) {
+      const safePath = normalizeZipPath(entry.fileName.replace(/\/$/, ''));
+      if (!safePath || paths.has(safePath)) {
+        fail(new Error(`${safePath ? 'Duplicate' : 'Unsafe'} ZIP entry path: ${entry.fileName}`));
+        return;
+      }
+      paths.add(safePath);
+      unpackedSize += entry.uncompressedSize;
+      if (unpackedSize > LIMITS.maxUnpackedSizeBytes) {
+        fail(new Error('Package exceeds max unpacked size.'));
+        return;
+      }
+      if (entry.fileName.endsWith('/') && entry.uncompressedSize === 0) {
         zipFile.readEntry();
         return;
       }
 
-      const safePath = normalizeZipPath(entry.fileName);
-      if (!safePath) {
-        entries.set(entry.fileName, {
-          unsafe: true,
-          size: entry.uncompressedSize,
-          data: Buffer.alloc(0)
-        });
-        zipFile.readEntry();
+      const errors = [];
+      validateEntry(safePath, { size: entry.uncompressedSize }, errors);
+      if (errors.length > 0) {
+        fail(new Error(errors.join('\n')));
         return;
       }
 
       zipFile.openReadStream(entry, (error, stream) => {
         if (error) {
-          reject(error);
+          fail(error);
           return;
         }
 
         const chunks = [];
         stream.on('data', (chunk) => chunks.push(chunk));
-        stream.on('error', reject);
+        stream.on('error', fail);
         stream.on('end', () => {
           entries.set(safePath, {
-            unsafe: false,
             size: entry.uncompressedSize,
             data: Buffer.concat(chunks)
           });
@@ -187,15 +190,12 @@ async function readZipEntries(zipPath) {
     });
 
     zipFile.on('end', () => resolve(entries));
-    zipFile.on('error', reject);
+    zipFile.on('error', fail);
+    zipFile.readEntry();
   });
 }
 
 function validateEntry(entryPath, entry, errors) {
-  if (entry.unsafe) {
-    errors.push(`Unsafe ZIP entry path: ${entryPath}`);
-    return;
-  }
 
   const extension = path.posix.extname(entryPath).toLowerCase();
   if (executableExtensions.has(extension)) {

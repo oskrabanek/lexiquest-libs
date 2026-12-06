@@ -19,6 +19,7 @@ try {
   await testPathTraversalFails();
   await testExecutableFileFails();
   await testOversizedImageFails();
+  await testTooManyEntriesFail();
   await testCatalogGenerationAndCheck();
   await testCatalogCoverMatchesPackage();
   await testDuplicateLibraryFails();
@@ -110,6 +111,16 @@ async function testOversizedImageFails() {
     label: 'oversized image fails',
     expectFailure: true,
     includes: 'Image exceeds max size'
+  });
+}
+
+async function testTooManyEntriesFail() {
+  const entries = Object.fromEntries(Array.from({ length: 1001 }, (_, index) => [`dir-${index}/`, '']));
+  const zipPath = await writeFixtureZip('too-many-entries.zip', entries);
+  runNode([validateScript, zipPath], {
+    label: 'too many ZIP entries fail',
+    expectFailure: true,
+    includes: 'too many ZIP entries'
   });
 }
 
