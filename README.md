@@ -31,6 +31,10 @@ npm run library:check
 
 ## Package safety
 
+The validator enforces ZIP limits before reading entry data: 50 MiB compressed, 100 MiB expanded, 1,000 entries including directories, 2 MiB per image and 5 MiB per audio file. The application importer uses the same archive ceilings.
+
+The JSON files in `schemas/` describe data shapes. Publication CI runs the executable rules in `scripts/library-package-utils.mjs` and `scripts/generate-library-catalog.mjs`. Application compatibility also depends on the importer and Challenge generation tests in the sibling `lexiquest` repository.
+
 Library packages are data and media only. The validator rejects executable/code files, SVG files for MVP, unsafe paths, wrapper directories, unsupported file types, missing references, and size-limit violations.
 
 ## Published packages
