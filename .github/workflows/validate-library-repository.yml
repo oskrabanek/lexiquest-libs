@@ -3,6 +3,8 @@
 on:
   pull_request:
     paths:
+      - 'AGENTS.md'
+      - 'README.md'
       - 'libraries/**'
       - 'catalog.json'
       - 'schemas/**'
@@ -14,6 +16,8 @@ on:
     branches:
       - main
     paths:
+      - 'AGENTS.md'
+      - 'README.md'
       - 'libraries/**'
       - 'catalog.json'
       - 'schemas/**'
@@ -39,6 +43,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Check contributor guidance
+        run: node scripts/check-guidance.mjs package.json AGENTS.md README.md
 
       - name: Validate library packages
         run: npm run library:validate
